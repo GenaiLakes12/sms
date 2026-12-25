@@ -1,0 +1,2 @@
+# Keep Unix line endings so scripts and configs work on the Linux server.
+* text=auto eol=lf

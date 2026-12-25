@@ -1,0 +1,85 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: #f4f6f8;
+  color: #1f2933;
+}
+
+main {
+  max-width: 480px;
+  margin: 32px auto;
+  padding: 24px;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+}
+
+h1 { margin: 0 0 8px; font-size: 1.4rem; }
+
+label { display: block; margin-top: 14px; font-weight: 600; }
+
+input[type="tel"], input[type="text"], input[type="password"], textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid #cbd2d9;
+  border-radius: 8px;
+  font: inherit;
+}
+
+textarea { resize: vertical; }
+
+small { display: block; margin-top: 4px; color: #616e7c; font-weight: 400; }
+
+fieldset { margin: 14px 0 0; padding: 0; border: 0; }
+legend { font-weight: 600; }
+label.inline { display: inline-flex; align-items: center; gap: 6px; margin: 8px 20px 0 0; font-weight: 400; }
+
+details { margin-top: 14px; }
+summary { cursor: pointer; color: #2563eb; }
+
+button {
+  width: 100%;
+  margin-top: 20px;
+  padding: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: #16a34a;
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+button:disabled { opacity: 0.6; cursor: wait; }
+
+.error {
+  margin: 16px 0 0;
+  padding: 10px;
+  border-radius: 8px;
+  background: #fde8e8;
+  color: #9b1c1c;
+  white-space: pre-line;
+}
+
+#results { list-style: none; margin: 16px 0 0; padding: 0; }
+#results li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid #e4e7eb;
+}
+
+.status { font-weight: 600; }
+.status-sent, .status-delivered, .status-read { color: #15803d; }
+.status-queued, .status-sending { color: #b45309; }
+.status-failed { color: #b91c1c; }
+.detail { flex-basis: 100%; color: #b91c1c; font-size: 0.9rem; }
+.detail:empty { display: none; }
+
+.hint { margin: 12px 0 0; color: #616e7c; font-size: 0.9rem; }

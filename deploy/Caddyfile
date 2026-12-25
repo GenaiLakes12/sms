@@ -1,0 +1,6 @@
+# Caddy gets and renews a Let's Encrypt certificate for DOMAIN automatically.
+# DOMAIN must resolve to this server, and ports 80 and 443 must be open.
+{$DOMAIN} {
+	encode zstd gzip
+	reverse_proxy api:8000
+}

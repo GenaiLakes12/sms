@@ -1,0 +1,21 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "AllowEndUserMessagingSms",
+      "Effect": "Allow",
+      "Principal": { "Service": "sms-voice.amazonaws.com" },
+      "Action": "sns:Publish",
+      "Resource": "arn:aws:sns:ap-south-1:ACCOUNT_ID:messaging-events",
+      "Condition": { "StringEquals": { "aws:SourceAccount": "ACCOUNT_ID" } }
+    },
+    {
+      "Sid": "AllowEndUserMessagingSocial",
+      "Effect": "Allow",
+      "Principal": { "Service": "social-messaging.amazonaws.com" },
+      "Action": "sns:Publish",
+      "Resource": "arn:aws:sns:ap-south-1:ACCOUNT_ID:messaging-events",
+      "Condition": { "StringEquals": { "aws:SourceAccount": "ACCOUNT_ID" } }
+    }
+  ]
+}

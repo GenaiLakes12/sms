@@ -1,0 +1,47 @@
+# Test stack with throwaway databases (data lives in memory only).
+#   docker compose -f docker-compose.test.yml run --rm --build tests
+#   docker compose -f docker-compose.test.yml down
+name: awsmessage-test
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: test
+      POSTGRES_PASSWORD: test
+      POSTGRES_DB: messaging_test
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U test -d messaging_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  mongo:
+    image: mongo:8.0
+    tmpfs:
+      - /data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  tests:
+    build:
+      context: .
+      target: test
+    environment:
+      API_KEY: test-api-key-0123456789
+      DATABASE_URL: postgresql+psycopg://test:test@postgres:5432/messaging_test
+      MONGO_URL: mongodb://mongo:27017/
+      MONGO_DB: messaging_test
+      SMS_PROVIDER: console
+      WHATSAPP_PROVIDER: console
+      SNS_ALLOWED_TOPIC_ARNS: arn:aws:sns:ap-south-1:123456789012:messaging-events
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy

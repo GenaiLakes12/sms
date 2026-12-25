@@ -1,0 +1,17 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "SendSms",
+      "Effect": "Allow",
+      "Action": "sms-voice:SendTextMessage",
+      "Resource": "*"
+    },
+    {
+      "Sid": "SendWhatsApp",
+      "Effect": "Allow",
+      "Action": "social-messaging:SendWhatsAppMessage",
+      "Resource": "arn:aws:social-messaging:*:*:phone-number-id/*"
+    }
+  ]
+}

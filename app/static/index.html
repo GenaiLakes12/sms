@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Send a message</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Send a message</h1>
+
+    <form id="send-form" novalidate>
+      <label>Phone number
+        <input name="phone" type="tel" placeholder="9876543210 or +91 98765 43210" autocomplete="tel">
+      </label>
+      <small>To send to several people, separate the numbers with commas.</small>
+
+      <fieldset>
+        <legend>Send by</legend>
+        <label class="inline"><input type="checkbox" name="channel" value="sms" checked> SMS</label>
+        <label class="inline"><input type="checkbox" name="channel" value="whatsapp" checked> WhatsApp</label>
+      </fieldset>
+
+      <label>Message
+        <textarea name="message" rows="5" maxlength="4096" placeholder="Type what to send"></textarea>
+      </label>
+      <small id="counter">0 characters</small>
+
+      <details>
+        <summary>Templates (optional)</summary>
+        <label>SMS DLT template ID
+          <input name="dltTemplateId" type="text" placeholder="Uses the default from .env when empty">
+        </label>
+        <label>WhatsApp template name
+          <input name="waTemplate" type="text" placeholder="e.g. order_update">
+        </label>
+        <label>Template values, comma separated
+          <input name="waValues" type="text" placeholder="e.g. Ravi, 1234">
+        </label>
+        <small>WhatsApp only delivers plain text if the person messaged you in the last 24 hours.
+          Otherwise use an approved template.</small>
+      </details>
+
+      <label>API key
+        <input name="apiKey" type="password" autocomplete="off">
+      </label>
+
+      <button id="send" type="submit">Send</button>
+    </form>
+
+    <p id="error" class="error" role="alert" hidden></p>
+    <ul id="results" aria-live="polite"></ul>
+    <p id="hint" class="hint" hidden>Status refreshes every few seconds. "sent" means AWS accepted it;
+      "delivered" and "read" appear once delivery events are connected.</p>
+  </main>
+</body>
+</html>
