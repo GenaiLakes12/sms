@@ -15,5 +15,14 @@ def test_page_and_assets_are_served_without_api_key(client):
         assert client.get(asset).status_code == 200
 
 
+def test_favicon_is_served(client):
+    redirect = client.get("/favicon.ico", follow_redirects=False)
+    assert redirect.status_code in (302, 307)
+    assert redirect.headers["location"] == "/ui/favicon.svg"
+    icon = client.get("/ui/favicon.svg")
+    assert icon.status_code == 200
+    assert icon.headers["content-type"].startswith("image/svg+xml")
+
+
 def test_page_security_headers_do_not_affect_the_api(client):
     assert "content-security-policy" not in client.get("/health").headers

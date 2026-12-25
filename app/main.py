@@ -66,4 +66,10 @@ def index() -> RedirectResponse:
     return RedirectResponse(url="/ui/")
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon() -> RedirectResponse:
+    # Browsers ask for /favicon.ico on their own; point them at the page's icon.
+    return RedirectResponse(url="/ui/favicon.svg")
+
+
 app.mount("/ui", StaticFiles(directory=STATIC_DIR, html=True), name="ui")
