@@ -2,8 +2,8 @@ import json
 
 import pytest
 
-from app.services.status_events import parse_event, should_apply
-from tests.helpers import sms_event, whatsapp_inbound_event, whatsapp_status_event
+from app.services.status_events import parse_event, parse_meta_webhook, should_apply
+from tests.helpers import meta_status_webhook, meta_webhook, sms_event, whatsapp_inbound_event, whatsapp_status_event
 
 MESSAGE_ID = "6f1c2d3e-0000-4000-8000-000000000001"
 
@@ -77,6 +77,22 @@ def test_whatsapp_inbound_message():
 @pytest.mark.parametrize("message", ["not json", "[]", json.dumps({"something": "else"})])
 def test_unknown_events_are_not_recognized(message):
     assert not parse_event(message).recognized
+
+
+def test_meta_webhook_status_and_reply():
+    errors = [{"code": 131047, "title": "Re-engagement message"}]
+    [update] = parse_meta_webhook(meta_status_webhook("failed", callback_data=MESSAGE_ID, errors=errors)).updates
+    assert (update.channel, update.status, update.message_id) == ("whatsapp", "failed", MESSAGE_ID)
+    assert update.provider_message_id == "wamid.META"
+    assert update.error == "131047 Re-engagement message"
+
+    reply = meta_webhook({"messages": [{"from": "919876543210", "type": "text", "text": {"body": "hi"}}]})
+    [inbound] = parse_meta_webhook(reply).inbound
+    assert (inbound.from_number, inbound.text) == ("+919876543210", "hi")
+
+
+def test_meta_webhook_for_other_objects_is_not_recognized():
+    assert not parse_meta_webhook({"object": "page", "entry": []}).recognized
 
 
 @pytest.mark.parametrize(

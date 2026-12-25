@@ -109,6 +109,33 @@ def whatsapp_status_event(
     }
 
 
+META_APP_SECRET = "test-app-secret"
+
+
+def meta_webhook(value: dict) -> dict:
+    """A webhook body as Meta's WhatsApp Cloud API posts it."""
+    return {
+        "object": "whatsapp_business_account",
+        "entry": [{"id": "1234567890", "changes": [{"field": "messages", "value": {"messaging_product": "whatsapp", **value}}]}],
+    }
+
+
+def meta_status_webhook(status: str, *, callback_data: str | None, wamid: str = "wamid.META", errors: list | None = None) -> dict:
+    status_obj: dict = {"id": wamid, "status": status, "timestamp": "1767225600", "recipient_id": "919876543210"}
+    if callback_data:
+        status_obj["biz_opaque_callback_data"] = callback_data
+    if errors:
+        status_obj["errors"] = errors
+    return meta_webhook({"statuses": [status_obj]})
+
+
+def meta_signature(body: bytes, secret: str = META_APP_SECRET) -> str:
+    import hashlib
+    import hmac
+
+    return "sha256=" + hmac.new(secret.encode(), body, hashlib.sha256).hexdigest()
+
+
 def whatsapp_inbound_event(text: str, sender: str = "919876543210") -> dict:
     entry = {
         "id": "1234567890",

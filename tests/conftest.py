@@ -7,6 +7,8 @@ os.environ.setdefault("API_KEY", "test-api-key-0123456789")
 os.environ.setdefault("SMS_PROVIDER", "console")
 os.environ.setdefault("WHATSAPP_PROVIDER", "console")
 os.environ.setdefault("SNS_ALLOWED_TOPIC_ARNS", TOPIC_ARN)
+os.environ.setdefault("META_APP_SECRET", "test-app-secret")
+os.environ.setdefault("META_WEBHOOK_VERIFY_TOKEN", "test-verify-token")
 
 import pytest  # noqa: E402
 from alembic import command  # noqa: E402

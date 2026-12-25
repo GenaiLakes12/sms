@@ -10,6 +10,9 @@ from app.mongo import EventLog
 from app.providers import build_providers
 from app.worker import Worker
 from tests.helpers import (
+    meta_signature,
+    meta_status_webhook,
+    meta_webhook,
     notification,
     sign,
     sms_event,
@@ -215,3 +218,54 @@ def test_subscription_confirmation_visits_subscribe_url(client, signing_key, mon
 class FakeResponse:
     def raise_for_status(self):
         return None
+
+
+def post_meta(client, payload, signature=None):
+    body = json.dumps(payload).encode()
+    headers = {
+        "Content-Type": "application/json",
+        "X-Hub-Signature-256": meta_signature(body) if signature is None else signature,
+    }
+    return client.post("/webhooks/meta", content=body, headers=headers)
+
+
+def test_meta_webhook_verification(client):
+    params = {"hub.mode": "subscribe", "hub.verify_token": "test-verify-token", "hub.challenge": "1158201444"}
+    ok = client.get("/webhooks/meta", params=params)
+    assert (ok.status_code, ok.text) == (200, "1158201444")
+    assert client.get("/webhooks/meta", params={**params, "hub.verify_token": "wrong"}).status_code == 403
+
+
+def test_meta_webhook_updates_status_and_stores_replies(client, session_factory, mongo_db):
+    response = client.post("/api/v1/messages", json={"to": "9876543210", "channels": ["whatsapp"], "text": "Hi"})
+    message_id = response.json()["messages"][0]["id"]
+    run_worker_once(session_factory, mongo_db)
+
+    for status in ("delivered", "read"):
+        result = post_meta(client, meta_status_webhook(status, callback_data=message_id))
+        assert result.status_code == 200
+        assert result.json()["matched"] == 1
+    assert client.get(f"/api/v1/messages/{message_id}").json()["status"] == "read"
+
+    reply = meta_webhook({"messages": [{"from": "919876543210", "type": "text", "text": {"body": "thanks"}}]})
+    assert post_meta(client, reply).json()["inbound"] == 1
+    assert mongo_db["inbound_messages"].find_one({"from": "+919876543210"})["text"] == "thanks"
+
+
+def test_meta_webhook_failure_shows_the_reason(client, session_factory, mongo_db):
+    response = client.post("/api/v1/messages", json={"to": "9876543210", "channels": ["whatsapp"], "text": "Hi"})
+    message_id = response.json()["messages"][0]["id"]
+    run_worker_once(session_factory, mongo_db)
+
+    errors = [{"code": 131047, "title": "Re-engagement message", "error_data": {"details": "more than 24 hours"}}]
+    post_meta(client, meta_status_webhook("failed", callback_data=message_id, errors=errors))
+    failed = client.get(f"/api/v1/messages/{message_id}").json()
+    assert failed["status"] == "failed"
+    assert failed["last_error"] == "131047 Re-engagement message: more than 24 hours"
+
+
+def test_meta_webhook_rejects_bad_signatures(client):
+    payload = meta_status_webhook("read", callback_data=None)
+    assert post_meta(client, payload, signature="sha256=" + "0" * 64).status_code == 403
+    assert post_meta(client, payload, signature="").status_code == 403
+    assert post_meta(client, payload, signature=meta_signature(b"other body")).status_code == 403

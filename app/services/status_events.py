@@ -121,17 +121,37 @@ def _parse_whatsapp_event(body: dict[str, Any]) -> ParsedEvent:
     if not isinstance(entry, dict):
         return ParsedEvent(recognized=False)
 
-    parsed = ParsedEvent(recognized=True)
-    for change in entry.get("changes") or []:
-        value = change.get("value") or {}
-        for status in value.get("statuses") or []:
-            parsed.updates.append(_parse_whatsapp_status(status))
+    parsed = parse_whatsapp_entry(entry)
     if len(parsed.updates) == 1 and isinstance(body.get("messageId"), str):
         # The AWS event header's messageId may be the ID SendWhatsAppMessage returned.
         parsed.updates[0].alt_provider_message_id = body["messageId"]
+    return parsed
+
+
+def parse_meta_webhook(body: dict[str, Any]) -> ParsedEvent:
+    """Parse a webhook that Meta's WhatsApp Cloud API posts directly (WHATSAPP_PROVIDER=meta)."""
+    if body.get("object") != "whatsapp_business_account":
+        return ParsedEvent(recognized=False)
+    parsed = ParsedEvent(recognized=True)
+    for entry in body.get("entry") or []:
+        if isinstance(entry, dict):
+            part = parse_whatsapp_entry(entry)
+            parsed.updates.extend(part.updates)
+            parsed.inbound.extend(part.inbound)
+    return parsed
+
+
+def parse_whatsapp_entry(entry: dict[str, Any]) -> ParsedEvent:
+    """Statuses and inbound messages from one WhatsApp webhook entry (same shape from AWS and Meta)."""
+    parsed = ParsedEvent(recognized=True)
     for change in entry.get("changes") or []:
-        value = change.get("value") or {}
+        value = (change.get("value") if isinstance(change, dict) else None) or {}
+        for status in value.get("statuses") or []:
+            if isinstance(status, dict):
+                parsed.updates.append(_parse_whatsapp_status(status))
         for message in value.get("messages") or []:
+            if not isinstance(message, dict):
+                continue
             sender = str(message.get("from", ""))
             parsed.inbound.append(
                 InboundMessage(
@@ -234,9 +254,13 @@ def apply_status_update(session: Session, update: StatusUpdate) -> Message | Non
 
 
 def process_notification(session: Session, events: EventLog, sns_message: str) -> dict[str, int]:
-    parsed = parse_event(sns_message)
+    """Handle the `Message` of an SNS notification (AWS SMS and WhatsApp events)."""
+    return apply_parsed_event(session, events, parse_event(sns_message), sns_message)
+
+
+def apply_parsed_event(session: Session, events: EventLog, parsed: ParsedEvent, raw: str) -> dict[str, int]:
     if not parsed.recognized:
-        events.record("unrecognized_event", data={"message": sns_message[:20000]})
+        events.record("unrecognized_event", data={"message": raw[:20000]})
         return {"updates": 0, "matched": 0, "inbound": 0}
 
     matched = 0

@@ -37,7 +37,13 @@ your app ── POST /api/v1/messages ──► api (FastAPI) ──► PostgreS
    from your phone, plain text works for 24 hours.
 
 The test number is free but reaches only the 5 numbers you add, and the temporary token expires after
-about 24 hours. Delivery receipts are not connected in this mode, so the page stays at `sent`.
+about 24 hours.
+
+To see `delivered` / `read` / `failed` on the page and save replies, connect Meta's webhook:
+set `META_APP_SECRET` (app dashboard → *App settings → Basic*) and `META_WEBHOOK_VERIFY_TOKEN`
+(any random text) in `.env` and restart; then in *WhatsApp → Configuration → Webhook* enter callback URL
+`https://ui.fasthire99.com/webhooks/meta` and the same verify token, click *Verify and save*, and
+subscribe to the **messages** field.
 
 ## 1. AWS setup (one time, region ap-south-1 Mumbai)
 

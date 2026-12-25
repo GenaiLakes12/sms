@@ -57,6 +57,9 @@ class Settings(BaseSettings):
     meta_access_token: SecretStr | None = None
     meta_phone_number_id: str | None = None
     meta_graph_api_version: str = "v23.0"
+    # Delivery receipts and replies from Meta (POST /webhooks/meta).
+    meta_app_secret: SecretStr | None = None  # app dashboard: App settings -> Basic -> App secret
+    meta_webhook_verify_token: SecretStr | None = None  # any random text; enter the same in Meta
 
     sns_allowed_topic_arns: str = ""
     sns_auto_confirm: bool = True
