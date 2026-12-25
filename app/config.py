@@ -39,7 +39,7 @@ class Settings(BaseSettings):
     default_country: str = "IN"
 
     sms_provider: Literal["aws", "console"] = "console"
-    whatsapp_provider: Literal["aws", "console"] = "console"
+    whatsapp_provider: Literal["aws", "meta", "console"] = "console"
     aws_region: str = "ap-south-1"
 
     sms_origination_identity: str | None = None
@@ -52,6 +52,11 @@ class Settings(BaseSettings):
     whatsapp_phone_number_id: str | None = None
     whatsapp_meta_api_version: str = "v20.0"
     whatsapp_default_language: str = "en_US"
+
+    # WHATSAPP_PROVIDER=meta: Meta's WhatsApp Cloud API directly (works with Meta's free test number).
+    meta_access_token: SecretStr | None = None
+    meta_phone_number_id: str | None = None
+    meta_graph_api_version: str = "v23.0"
 
     sns_allowed_topic_arns: str = ""
     sns_auto_confirm: bool = True
@@ -68,6 +73,8 @@ class Settings(BaseSettings):
             raise ValueError("API_KEY must be at least 16 characters")
         if self.whatsapp_provider == "aws" and not self.whatsapp_phone_number_id:
             raise ValueError("WHATSAPP_PHONE_NUMBER_ID is required when WHATSAPP_PROVIDER=aws")
+        if self.whatsapp_provider == "meta" and not (self.meta_access_token and self.meta_phone_number_id):
+            raise ValueError("META_ACCESS_TOKEN and META_PHONE_NUMBER_ID are required when WHATSAPP_PROVIDER=meta")
         return self
 
     @property

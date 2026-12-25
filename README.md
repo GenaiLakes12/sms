@@ -26,6 +26,19 @@ your app ── POST /api/v1/messages ──► api (FastAPI) ──► PostgreS
 | `migrate`  | Creates/updates the database tables, then exits |
 | `caddy`    | HTTPS with an automatic Let's Encrypt certificate (`--profile https`) |
 
+## Quick test without AWS: WhatsApp through Meta's free test number
+
+1. On developers.facebook.com, create an app with the WhatsApp use case and open *WhatsApp → API Setup*.
+2. Generate the temporary access token, copy the test number's *Phone number ID*, and add your own
+   number under *To* (verify it with the code Meta sends to your WhatsApp).
+3. In `.env`: `WHATSAPP_PROVIDER=meta`, `META_ACCESS_TOKEN=…`, `META_PHONE_NUMBER_ID=…`, then
+   `docker compose --profile https up -d --force-recreate api worker`.
+4. On the send page, tick only WhatsApp and set the template name to `hello_world`. After you reply
+   from your phone, plain text works for 24 hours.
+
+The test number is free but reaches only the 5 numbers you add, and the temporary token expires after
+about 24 hours. Delivery receipts are not connected in this mode, so the page stays at `sent`.
+
 ## 1. AWS setup (one time, region ap-south-1 Mumbai)
 
 ### SMS: AWS End User Messaging SMS

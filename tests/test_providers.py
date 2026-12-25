@@ -3,6 +3,7 @@
 import json
 
 import boto3
+import httpx
 import pytest
 from botocore.stub import ANY, Stubber
 
@@ -10,6 +11,7 @@ from app.config import Settings
 from app.providers.aws_sms import AwsSmsProvider
 from app.providers.aws_whatsapp import AwsWhatsAppProvider, build_whatsapp_payload
 from app.providers.base import OutboundMessage, ProviderError
+from app.providers.meta_whatsapp import MetaWhatsAppProvider
 
 MESSAGE_ID = "6f1c2d3e-0000-4000-8000-000000000001"
 
@@ -145,3 +147,46 @@ def test_whatsapp_throttling_is_retryable():
 def test_whatsapp_provider_requires_phone_number_id():
     with pytest.raises(ValueError, match="WHATSAPP_PHONE_NUMBER_ID"):
         make_settings(whatsapp_phone_number_id=None)
+
+
+def meta_provider(handler) -> MetaWhatsAppProvider:
+    settings = make_settings(whatsapp_provider="meta", meta_access_token="token-123", meta_phone_number_id="1234567890")
+    return MetaWhatsAppProvider(settings, client=httpx.Client(transport=httpx.MockTransport(handler)))
+
+
+def test_meta_whatsapp_calls_the_cloud_api():
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.update(url=str(request.url), auth=request.headers["authorization"], body=json.loads(request.content))
+        return httpx.Response(200, json={"messaging_product": "whatsapp", "messages": [{"id": "wamid.ABC"}]})
+
+    message = OutboundMessage(id=MESSAGE_ID, channel="whatsapp", to="+919876543210", content={"text": "Hi"})
+    result = meta_provider(handler).send(message)
+    assert result.provider_message_id == "wamid.ABC"
+    assert seen["url"] == "https://graph.facebook.com/v23.0/1234567890/messages"
+    assert seen["auth"] == "Bearer token-123"
+    assert seen["body"]["to"] == "+919876543210"
+    assert seen["body"]["text"] == {"preview_url": False, "body": "Hi"}
+    assert seen["body"]["biz_opaque_callback_data"] == MESSAGE_ID
+
+
+@pytest.mark.parametrize(
+    ("status", "code", "retryable"),
+    [(400, 131030, False), (401, 190, False), (400, 132001, False), (429, 130429, True), (500, 131000, True)],
+)
+def test_meta_whatsapp_errors_are_classified(status, code, retryable):
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(status, json={"error": {"code": code, "message": "boom"}})
+
+    message = OutboundMessage(id=MESSAGE_ID, channel="whatsapp", to="+919876543210", content={"text": "Hi"})
+    with pytest.raises(ProviderError) as info:
+        meta_provider(handler).send(message)
+    assert info.value.retryable is retryable
+    assert info.value.code == str(code)
+    assert f"Meta error {code}" in str(info.value)
+
+
+def test_meta_provider_requires_token_and_phone_number_id():
+    with pytest.raises(ValueError, match="META_ACCESS_TOKEN"):
+        make_settings(whatsapp_provider="meta")

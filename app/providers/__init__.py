@@ -23,6 +23,10 @@ def build_providers(settings: Settings) -> dict[str, Provider]:
         from app.providers.aws_whatsapp import AwsWhatsAppProvider
 
         providers["whatsapp"] = AwsWhatsAppProvider(settings)
+    elif settings.whatsapp_provider == "meta":
+        from app.providers.meta_whatsapp import MetaWhatsAppProvider
+
+        providers["whatsapp"] = MetaWhatsAppProvider(settings)
     else:
         providers["whatsapp"] = ConsoleProvider("whatsapp")
 
